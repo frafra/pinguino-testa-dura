@@ -1,0 +1,12 @@
+[project]
+name = "pinguino-testa-dura"
+version = "0.1.0"
+description = "Testing provisioning and resilience of Fedora CoreOS using Incus and OpenTofu"
+readme = "README.md"
+authors = [{ name = "Francesco Frassinelli", email = "fraph24@gmail.com" }]
+requires-python = ">=3.14"
+dependencies = [
+    "pytest>=9.1.1",
+    "pyinfra>=3.9.2",
+    "tftest>=1.8.7",
+]

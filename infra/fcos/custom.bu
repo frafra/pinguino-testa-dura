@@ -1,0 +1,81 @@
+variant: fcos
+version: 1.7.0
+boot_device:
+  layout: x86_64
+
+storage:
+  files:
+    - path: /etc/NetworkManager/system-connections/eth0.nmconnection
+      mode: 0600
+      contents:
+        inline: |
+          [connection]
+          id=eth0
+          type=ethernet
+          interface-name=eth0
+          autoconnect=true
+
+          [ipv4]
+          method=auto
+
+          [ipv6]
+          method=auto
+    - path: /etc/systemd/system.conf.d/watchdog.conf
+      mode: 0644
+      contents:
+        inline: |
+          [Manager]
+          RuntimeWatchdogSec=10s
+    - path: /etc/systemd/system/mdadm-last-resort@.timer.d/override.conf
+      mode: 0644
+      contents:
+        inline: |
+          [Timer]
+          OnActiveSec=
+          OnActiveSec=5s
+    - path: /etc/udev/rules.d/99-btrfs-degraded.rules
+      mode: 0644
+      contents:
+        inline: |
+          SUBSYSTEM=="block", ENV{ID_FS_TYPE}=="btrfs", ENV{ID_FS_LABEL}=="var", ENV{SYSTEMD_READY}="1"
+  disks:
+    - device: /dev/sda
+      partitions:
+        - label: var-1
+          number: 1
+    - device: /dev/sdb
+      partitions:
+        - label: var-2
+          number: 1
+  filesystems:
+    - device: /dev/disk/by-partlabel/var-1
+      format: btrfs
+      label: var
+      path: /var
+      options:
+        - --metadata=raid1
+        - --data=raid1
+        - /dev/disk/by-partlabel/var-2
+systemd:
+  units:
+    - name: var.mount
+      enabled: true
+      contents: |
+        [Unit]
+        Before=local-fs.target
+        DefaultDependencies=no
+
+        [Mount]
+        What=/dev/disk/by-label/var
+        Where=/var
+        Type=btrfs
+        Options=compress=zstd,degraded
+
+        [Install]
+        RequiredBy=local-fs.target
+passwd:
+  users:
+    - name: root
+      password_hash: $6$L0pDpzvcaDYF.xdU$lcFKj12FSmoJfCMOOfOnO5VaOaeuHV807E/AjUNpo/U4rJVw6Kwp9v0878HcOZlu5WVLRxlO4JgA1Wl5vddKA.
+      ssh_authorized_keys:
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICQZ6z8zlEZfgx5UHHZlzjWcm8A1aYBTLRXu6qxbG2a1 fraph24@gmail.com
